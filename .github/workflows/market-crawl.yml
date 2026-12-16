@@ -1,0 +1,70 @@
+name: Market crawl
+
+# Reads apps.shopify.com for a private market scanner from GitHub's IPs. The server decides what to
+# read and when to pause (4/4/8/24/48 h after refused runs), so this job is a dumb, resumable worker:
+# every 4 hours, ~30 requests a run (server budget), so a run ends before apps.shopify.com answers 429.
+# Lives in a public repo because Actions minutes are free here (moved from a private repo 2026-12-16).
+# Secret MARKET_INGEST_TOKEN = the server's ingest token. The server can also start a run itself
+# (workflow_dispatch on this file, ref main).
+on:
+  schedule:
+    - cron: '23 */4 * * *'   # 03:23, 07:23, … UTC
+    - cron: '0 6 1 * *'      # keepalive: GitHub turns schedules off after 60 days without a commit
+  workflow_dispatch:
+    inputs:
+      max_requests:
+        description: 'Cap requests for this run (empty = server budget)'
+        required: false
+  push:
+    branches: [main]
+
+concurrency:
+  group: market-crawl
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Parser tests
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test parse.test.mjs
+
+  crawl:
+    name: Crawl
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && github.event.schedule != '0 6 1 * *')
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Crawl apps.shopify.com → server
+        env:
+          MARKET_BASE_URL: https://bundlemaster.ksentri.com
+          MARKET_INGEST_TOKEN: ${{ secrets.MARKET_INGEST_TOKEN }}
+          MARKET_MAX_REQUESTS: ${{ inputs.max_requests }}
+        run: node crawl.mjs
+
+  keepalive:
+    name: Keepalive commit
+    if: github.event_name == 'schedule' && github.event.schedule == '0 6 1 * *'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --allow-empty -m "keepalive $(date -u +%F)"
+          git push

@@ -1,0 +1,110 @@
+<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0">
+  <channel>
+    <title>Recent changes to Shopify's platform</title>
+    <link>https://shopify.dev/changelog</link>
+    <description>Shopify's developer changelog documents all changes to Shopify's platform. Find the latest news and learn about new platform opportunities.</description>
+    <language>en-us</language>
+    <ttl>40</ttl>
+    <pubDate>Fri, 11 Dec 2026 23:30:00 +0000</pubDate>
+    <lastBuildDate>Fri, 11 Dec 2026 23:33:40 +0000</lastBuildDate>
+    <category>Changelog</category>
+    <atom:link rel="self" type="application/rss+xml" href="https://shopify.dev/changelog/feed.xml"/>
+  <item>
+    <title>Polaris 2.1-r.c available to test</title>
+    <description><![CDATA[ <div class=""><p>The Polaris 2.1 release candidate brings new picker, field, and table components; adds selection, sorting, filters, and nested rows to the table component; fixes many accessibility and layout bugs; and raises the minimum supported browsers. It's now available to test.</p>
+</div> ]]></description>
+    <pubDate>Fri, 11 Dec 2026 23:30:00 +0000</pubDate>
+    <atom:published>2026-12-11T23:30:00.000Z</atom:published>
+    <atom:updated>2026-12-11T23:33:40.000Z</atom:updated>
+    <category>Polaris</category>
+    <category>New</category>
+    <category>2026-12</category>
+    <link>https://shopify.dev/changelog/polaris-2-1-r-c-1</link>
+    <guid isPermaLink="true">https://shopify.dev/changelog/polaris-2-1-r-c-1</guid>
+  </item>
+<item>
+    <title>App security updates: Patch your ID token validation</title>
+    <description><![CDATA[ <div class=""><p>Keep up the app security momentum. We’re just three weeks out from the January 1, 2027 deadlines that need attention from public app builders, plus a library update we recommend making today, new protections for custom apps, and app ownership transfers. </p>
+<h2>Action required</h2>
+<p><strong>Update your ID token validation.</strong> We’ve released patched versions of seven Shopify app libraries. These are security updates for an ID token validation issue. The affected libraries didn’t fully verify that a token was issued for the expected app surface. If you use an affected library, or validate Shopify Admin ID tokens yourself, update and redeploy as soon as possible. <a href="https://community.shopify.dev/t/updated-guidance-for-id-token-handling/40510" target="_blank" class="body-link">Read the full guidance</a></p>
+<p><strong>Protected customer data access for custom apps.</strong> Custom apps need to enable access to protected customer data in the Dev Dashboard. Access must be re-enabled after 60 days of no use. To limit the impact of a compromised token, enable only the levels and fields your app needs. <a href="https://shopify.dev/changelog/new-custom-apps-must-enable-access-to-protected-customer-data" target="_blank" class="body-link">Read the changelog</a></p>
+<p><strong>January 1, 2027 deadlines for public apps:</strong> Apps that don’t meet these requirements will be delisted from the Shopify App Store and blocked from new installs.</p>
+<ul>
+<li><a href="https://shopify.dev/docs/apps/build/security/storefront/declare-network-access" target="_blank" class="body-link">Declare your app’s network access</a></li>
+<li><a href="https://shopify.dev/docs/apps/build/authentication-authorization/access-tokens#offline-access-tokens" target="_blank" class="body-link">Move to expiring access tokens</a></li>
+</ul>
+<p><strong>Public apps without IP allowlist by January 15, 2027 will be permanently removed.</strong> If your public app isn’t <a href="https://shopify.dev/docs/apps/build/dev-dashboard/ip-allowlist" target="_blank" class="body-link">enforcing IP allowlist</a>, further consequences, such as revoked API access, uninstallation from all merchant stores, and permanent removal from the Shopify App Store. Update your apps to avoid these restrictions. <a href="https://shopify.dev/changelog/posts/public-apps-without-an-ip-allowlist-will-be-uninstalled" target="_blank" class="body-link">Learn more</a>  </p>
+<p><strong>Filter by “Alert” in the Dev Dashboard to see if you have any apps that are missing requirements and need attention.</strong></p>
+<h2>What’s new</h2>
+<p><strong>Keep merchant custom apps secure from the first build to the final handover.</strong> Build your client's app in the Dev Dashboard, then transfer it to their organization when the project ends. Your client takes ownership of the app and decides who gets access.Transfer merchant custom apps to the organizations that use them. <a href="https://shopify.dev/changelog/posts/transfer-custom-apps-to-merchant-organizations" target="_blank" class="body-link">Read the changelog</a></p>
+<h2>Get help</h2>
+<p>Find every requirement and upcoming deadline in the <a href="https://shopify.dev/docs/apps/build/security#upcoming-security-deadlines" target="_blank" class="body-link">App Security Hub</a>. Questions? Ask on the <a href="https://community.shopify.dev/c/dev-platform/app-security/38" target="_blank" class="body-link">App Security board</a> in the developer community or contact <a href="https://help.shopify.com/en/support" target="_blank" class="body-link">Shopify Support.</a></p>
+<p>See something suspicious? Report it privately to <a href="mailto:partner-security-reports@shopify.com" target="_blank" class="body-link">partner-security-reports@shopify.com</a>. </p>
+</div> ]]></description>
+    <pubDate>Fri, 11 Dec 2026 21:45:00 +0000</pubDate>
+    <atom:published>2026-12-11T21:45:00.000Z</atom:published>
+    <atom:updated>2026-12-11T21:45:00.000Z</atom:updated>
+    <category>Platform</category>
+    <category>Update</category>
+    <link>https://shopify.dev/changelog/app-security-updates-patch-your-id-token-validation</link>
+    <guid isPermaLink="true">https://shopify.dev/changelog/app-security-updates-patch-your-id-token-validation</guid>
+  </item>
+<item>
+    <title>Public apps without an IP allowlist will be uninstalled</title>
+    <description><![CDATA[ <div class=""><p>Public apps that aren't <a href="https://shopify.dev/docs/apps/build/dev-dashboard/ip-allowlist" target="_blank" class="body-link">enforcing an IP allowlist</a> have been delisted from the Shopify App Store and blocked from new installs since November 20, 2026. These apps will now be uninstalled from all merchant stores and permanently removed from the Shopify App Store unless they turn on IP allowlist enforcement.</p>
+<p>Turn on enforcement by <strong>December 14, 2026 at 11:59 PM ET to avoid merchant notifications.</strong> If an app still isn't enforcing an IP allowlist after that:</p>
+<ul>
+<li><strong>December 15, 2026:</strong> We'll notify merchants who have the app installed that it will be removed from their store in 30 days.</li>
+<li><strong>January 15, 2027:</strong> We'll revoke the app's API access, uninstall it from all merchant stores, and permanently remove it from the Shopify App Store.</li>
+</ul>
+<p>If you turn on enforcement <strong>between December 15, 2026 and January 14, 2027 at 11:59 PM ET</strong>, your app stays installed and we'll remove the notice from merchants' Shopify admin. Some merchants may have already uninstalled your app after seeing the notice.</p>
+<h2>What apps are affected</h2>
+<p>Public apps published on the Shopify App Store that aren't enforcing an IP allowlist.</p>
+<h2>What to do</h2>
+<p>Find affected apps. In the Dev Dashboard, go to your Apps list and filter by Alerts: IP allowlist required.</p>
+<p>For each app in the list, <a href="https://shopify.dev/docs/apps/build/dev-dashboard/ip-allowlist" target="_blank" class="body-link">configure its allowed IPs and turn on enforcement</a> by December 14, 2026 at 11:59 PM ET:</p>
+<ul>
+<li>If your app calls Shopify from static IP addresses, add those IPs or CIDR ranges.</li>
+<li>If your app's egress IP addresses are dynamic, allow your hosting provider's ASNs and list the countries your app runs in.</li>
+</ul>
+</div> ]]></description>
+    <pubDate>Fri, 11 Dec 2026 18:45:00 +0000</pubDate>
+    <atom:published>2026-12-11T18:45:00.000Z</atom:published>
+    <atom:updated>2026-12-11T18:45:00.000Z</atom:updated>
+    <category>Action Required</category>
+    <category>Platform</category>
+    <category>Update</category>
+    <link>https://shopify.dev/changelog/public-apps-without-an-ip-allowlist-will-be-uninstalled</link>
+    <guid isPermaLink="true">https://shopify.dev/changelog/public-apps-without-an-ip-allowlist-will-be-uninstalled</guid>
+  </item>
+<item>
+    <title>Storefront MCP policies and FAQs tool is being deprecated in favor of UCP MCP Ask tool</title>
+    <description><![CDATA[ <div class=""><p>Storefront MCP <code>search_shop_policies_and_faqs</code> is deprecated. Migrate to UCP MCP's <code>ask_business</code> tool by January 15, 2027.</p>
+<h3>What's changing</h3>
+<p>The <code>search_shop_policies_and_faqs</code> tool on the Storefront MCP server (<code>https://{shop}.myshopify.com/api/mcp</code>) is deprecated in favor of the UCP Ask MCP tool.</p>
+<p>UCP MCP implements the UCP ask capability (<code>dev.ucp.common.ask</code>) and exposes the following tool at the <code>https://{shop-domain}/api/ucp/mcp</code> endpoint:</p>
+<ul>
+<li><code>ask_business</code>: Answer a buyer's question about the store's policies and services, using the store's knowledge base and policies.</li>
+</ul>
+<p>The deprecated tool will be maintained until January 15, 2027, but all documentation will refer to Ask MCP.</p>
+<h3>What you should do</h3>
+<p>If you're building with <code>search_shop_policies_and_faqs</code>:</p>
+<ul>
+<li>Migrate calls to <code>ask_business</code>, and update endpoints to use  <code>https://{shop-domain}/api/ucp/mcp</code>.</li>
+<li>Include a <code>meta</code> object carrying <code>ucp-agent.profile</code> in every request. Your agent profile must declare <code>dev.ucp.common.ask</code>.</li>
+<li>Send the question in <code>ask.query</code>, and optional buyer context (such as country or preferred language) in <code>ask.context</code>.</li>
+<li>Note that <code>ask_business</code> returns a written answer in <code>result.structuredContent.answer.plain</code>, not raw knowledge base facts or full policy text. Update any code that parses the old response.</li>
+<li>Use <code>tools/list</code> to check whether a store offers <code>ask_business</code> for your agent profile.</li>
+</ul>
+<p>See the documentation for Ask MCP (<a href="https://shopify.dev/docs/agents/ask" target="_blank" class="body-link">https://shopify.dev/docs/agents/ask</a>) for more details.</p>
+</div> ]]></description>
+    <pubDate>Wed, 11 Nov 2026 17:00:00 +0000</pubDate>
+    <atom:published>2026-11-11T17:00:00.000Z</atom:published>
+    <atom:updated>2026-11-11T17:00:00.000Z</atom:updated>
+    <category>Action Required</category>
+    <category>API</category>
+    <category>Deprecation announcement</category>
+    <link>https://shopify.dev/changelog/storefront-mcp-policies-and-faqs-tool-is-being-deprecated-in-favor-of-ucp-mcp-ask-tool</link>
+    <guid isPermaLink="true">https://shopify.dev/changelog/storefront-mcp-policies-and-faqs-tool-is-being-deprecated-in-favor-of-ucp-mcp-ask-tool</guid>
+  </item>
+</channel></rss>
