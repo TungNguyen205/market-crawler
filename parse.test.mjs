@@ -45,6 +45,15 @@ test('reviews page: star counts and 10 reviews, newest first', () => {
   assert.ok(r.last_page > 1);
 });
 
+test('reviews page filtered to 1–2★ (ratings[]=1&ratings[]=2): only low reviews, star counts of the whole app', () => {
+  const r = parseReviews(fixture('reviews-low.html.gz'));
+  assert.equal(r.name, 'Judge.me Product Reviews App');
+  assert.equal(Object.keys(r.stars).length, 5);
+  assert.equal(r.reviews.length, 10);
+  assert.ok(r.reviews.every((x) => x.rating <= 2 && x.review_id && x.reviewed_on));
+  assert.ok(r.last_page > 1);
+});
+
 test('challenge detection and dates', () => {
   assert.equal(isChallenge('<title>Just a moment...</title>'), true);
   assert.equal(isChallenge(fixture('category-leaf.html.gz')), false);

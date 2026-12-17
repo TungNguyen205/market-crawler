@@ -9,7 +9,8 @@
 //      watched search terms ("Nhu cầu mới") → POST {trends}: search page 1 + autocomplete per term
 //   3. GET  plan again (run_id)             → the watched apps, now that the scan picked them
 //   4. read their listing pages (weekly)    → POST /admin/market/ingest {listings}: plans, launch date
-//   5. read their newest reviews            → POST /admin/market/ingest {apps}, in batches
+//   5. read their newest reviews            → POST /admin/market/ingest {apps}, in batches; by default
+//      only the newest 1–2★ page of apps whose review count grew (server `reviews_mode` = low)
 //   6. POST {finish: {status, requests}}
 //
 // ⏹ Dừng on the page: every HEARTBEAT_EVERY requests the crawler reports its count to
@@ -66,6 +67,9 @@ function makeFetcher(budget, runId) {
   const cap = Number(process.env.MARKET_MAX_REQUESTS);   // '' or unset in Actions → no cap
   const max = cap > 0 ? Math.min(budget.max_requests, cap) : budget.max_requests;
   const state = { requests: 0, errorsInRow: 0 };
+  // One session per run (2026-12-17): apps.shopify.com sets its session cookies on every answer, and a
+  // client that never sends them back starts a new session on every request.
+  const jar = new Map();
 
   async function get(path, accept = 'text/html', extra = {}) {
     if (state.requests >= max) throw new Stop('budget', `budget of ${max} requests used`);
@@ -86,12 +90,20 @@ function makeFetcher(budget, runId) {
     let res;
     try {
       res = await fetch(STORE + path, {
-        headers: { 'User-Agent': UA, Accept: accept, 'Accept-Language': 'en-US,en;q=0.9', ...extra },
+        headers: {
+          'User-Agent': UA, Accept: accept, 'Accept-Language': 'en-US,en;q=0.9',
+          ...(jar.size ? { Cookie: [...jar].map(([k, v]) => `${k}=${v}`).join('; ') } : {}),
+          ...extra,
+        },
         redirect: 'follow',
         signal: AbortSignal.timeout(25_000),
       });
     } catch (e) {
       return failed(`${path}: ${e.message}`);
+    }
+    for (const c of res.headers.getSetCookie?.() ?? []) {
+      const m = c.match(/^([^=;\s]+)=([^;]*)/);
+      if (m) jar.set(m[1], m[2]);
     }
     if (res.status === 429) {
       throw new Stop('rate_limited', `HTTP 429 at ${path} (Retry-After: ${res.headers.get('retry-after') ?? '-'})`);
@@ -182,7 +194,9 @@ async function scanCategories(get, roots, runId, tree = {}, freshLeaves = []) {
 async function readApp(get, task, entry) {
   for (let i = 0; i < task.max_pages; i++) {
     const page = task.start_page + i;
-    const res = await get(`/${task.handle}/reviews?sort_by=newest&page=${page}`);
+    // filter 'low' (the server's default since 2026-12-17): only 1–2★, newest first.
+    const only = task.filter === 'low' ? '&ratings%5B%5D=1&ratings%5B%5D=2' : '';
+    const res = await get(`/${task.handle}/reviews?sort_by=newest${only}&page=${page}`);
     if (!res) return;                      // one failed page: keep what we have, next run resumes
     if (res.status === 404) {
       if (page === 1) entry.skip = true;   // no such app (renamed / delisted)
