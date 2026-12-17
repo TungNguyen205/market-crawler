@@ -195,3 +195,20 @@ export function parseAutocomplete(body) {
     return null;
   }
 }
+
+/**
+ * An App Store search page, fetched with `Turbo-Frame: search_page` (without it the results load later
+ * by JS and the HTML has no card). Ads (surface_type=search_ad) are dropped and the rest renumbered.
+ * ok: false when the page is not a search frame at all (markup changed) — an empty result is still ok.
+ */
+export function parseSearch(html) {
+  const ok = /<turbo-frame[^>]*\bid="search_page"/.test(html);
+  const ads = new Set();
+  for (const b of html.split('data-controller="app-card"').slice(1)) {
+    const handle = (b.match(/data-app-card-handle-value="([^"]+)"/) || [])[1];
+    const link = (b.match(/data-app-card-app-link-value="([^"]*)"/) || [])[1] || '';
+    if (handle && /surface_type=search_ad/.test(link)) ads.add(handle);
+  }
+  const cards = parseCards(html).filter((c) => !ads.has(c.handle)).map((c, i) => ({ ...c, position: i + 1 }));
+  return { ok, cards, ads: ads.size };
+}

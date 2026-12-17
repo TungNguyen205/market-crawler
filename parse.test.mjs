@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { parseCategory, parseReviews, isChallenge, isoDate, count } from './parse.mjs';
+import { parseCategory, parseReviews, parseSearch, isChallenge, isoDate, count } from './parse.mjs';
 
 const fixture = (f) => gunzipSync(readFileSync(new URL(`./fixtures/${f}`, import.meta.url))).toString('utf8');
 
@@ -88,4 +88,28 @@ test('changelog feed and autocomplete', async () => {
   assert.deepEqual(parseAutocomplete(readFileSync(new URL('./fixtures/autocomplete.json', import.meta.url), 'utf8')),
     ['barcodes', 'barcode label', 'barcode generator']);
   assert.equal(parseAutocomplete('<html>Just a moment</html>'), null);
+});
+
+test('search page (Turbo-Frame: search_page, 2026-12-17): organic cards with numbers, ads dropped', () => {
+  const r = parseSearch(fixture('search.html.gz'));
+  assert.equal(r.ok, true);
+  assert.equal(r.cards.length, 24);
+  const second = r.cards[1];
+  assert.equal(second.handle, 'pixel-for-openai-ads');
+  assert.equal(second.reviews_total, 44);
+  assert.match(second.tagline, /OpenAI Ads/);
+  assert.deepEqual(r.cards.map((c) => c.position), [...Array(24).keys()].map((i) => i + 1));
+
+  const withAd = parseSearch(fixture('search.html.gz').replace(
+    'surface_intra_position=2&amp;surface_type=search"', 'surface_intra_position=2&amp;surface_type=search_ad"'));
+  assert.equal(withAd.ads, 1);
+  assert.ok(!withAd.cards.some((c) => c.handle === 'pixel-for-openai-ads'));
+  assert.equal(withAd.cards[1].position, 2);
+});
+
+test('search page with no result is ok and empty; a page that is no search frame is not ok', () => {
+  const r = parseSearch(fixture('search-empty.html.gz'));
+  assert.equal(r.ok, true);
+  assert.equal(r.cards.length, 0);
+  assert.equal(parseSearch('<html><body>Something else</body></html>').ok, false);
 });

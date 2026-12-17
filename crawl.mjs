@@ -6,6 +6,7 @@
 //   2. Shopify dev changelog (daily)        → POST {events}        (shopify.dev, not the App Store)
 //      scan the category tree if due        → POST /admin/market/ingest {categories}
 //      autocomplete suggestions (weekly)    → POST {keywords}
+//      watched search terms ("Nhu cầu mới") → POST {trends}: search page 1 + autocomplete per term
 //   3. GET  plan again (run_id)             → the watched apps, now that the scan picked them
 //   4. read their listing pages (weekly)    → POST /admin/market/ingest {listings}: plans, launch date
 //   5. read their newest reviews            → POST /admin/market/ingest {apps}, in batches
@@ -19,7 +20,7 @@
 // is ever sent as data. The server turns refused runs into a 4/4/8/24/48-hour pause and alerts Slack from the 3rd in a row.
 //
 // Env: MARKET_BASE_URL, MARKET_INGEST_TOKEN; optional MARKET_MAX_REQUESTS (caps the server's budget).
-import { parseCategory, parseReviews, parseListing, parseFeed, parseAutocomplete, isChallenge } from './parse.mjs';
+import { parseCategory, parseReviews, parseListing, parseFeed, parseAutocomplete, parseSearch, isChallenge } from './parse.mjs';
 
 const BASE = (process.env.MARKET_BASE_URL || 'https://bundlemaster.ksentri.com').replace(/\/$/, '');
 const TOKEN = process.env.MARKET_INGEST_TOKEN;
@@ -66,7 +67,7 @@ function makeFetcher(budget, runId) {
   const max = cap > 0 ? Math.min(budget.max_requests, cap) : budget.max_requests;
   const state = { requests: 0, errorsInRow: 0 };
 
-  async function get(path, accept = 'text/html') {
+  async function get(path, accept = 'text/html', extra = {}) {
     if (state.requests >= max) throw new Stop('budget', `budget of ${max} requests used`);
     if (state.requests % HEARTBEAT_EVERY === 0) {
       let hb = null;
@@ -85,7 +86,7 @@ function makeFetcher(budget, runId) {
     let res;
     try {
       res = await fetch(STORE + path, {
-        headers: { 'User-Agent': UA, Accept: accept, 'Accept-Language': 'en-US,en;q=0.9' },
+        headers: { 'User-Agent': UA, Accept: accept, 'Accept-Language': 'en-US,en;q=0.9', ...extra },
         redirect: 'follow',
         signal: AbortSignal.timeout(25_000),
       });
@@ -282,6 +283,45 @@ async function readKeywords(get, queries, runId) {
   log(`keywords: ${done}/${queries.length}`);
 }
 
+// ---- 2c. watched search terms ("Nhu cầu mới", 2026-12-17) ------------------------------------
+
+// Per term: search page 1 (organic cards) + autocomplete (+ one more for the shorter phrase when the
+// term itself gets no suggestion). A failed autocomplete still sends the search
+// (suggestions: null → the server keeps the term's search flag as it was).
+async function readTrends(get, tasks, runId) {
+  let batch = [];
+  let done = 0;
+  const flush = async () => {
+    if (batch.length) await server('POST', '/admin/market/ingest', { run_id: runId, trends: batch });
+    batch = [];
+  };
+  try {
+    for (const t of tasks) {
+      const res = await get(`/search?q=${encodeURIComponent(t.term)}&page=1`, 'text/html', { 'Turbo-Frame': 'search_page' });
+      if (!res || res.status === 404) continue;
+      const s = parseSearch(res.html);
+      if (!s.ok) throw new Stop('parse_error', `search "${t.term}": not a search results frame any more`);
+      const suggest = async (q) => {
+        const ac = await get(`/search/autocomplete?q=${encodeURIComponent(q)}`, 'application/json');
+        return ac && ac.status !== 404 ? parseAutocomplete(ac.html) : null;
+      };
+      let suggestions = await suggest(t.term);
+      // Nothing for a long phrase: ask the shorter one (the last word dropped). "chatgpt ads pixel" gets
+      // nothing, "chatgpt ads" gets itself — the phrase merchants actually type (2026-12-17).
+      const words = t.term.split(' ');
+      if (suggestions && !suggestions.length && words.length > 1) {
+        suggestions = (await suggest(words.slice(0, -1).join(' '))) ?? suggestions;
+      }
+      batch.push({ id: t.id, term: t.term, cards: s.cards, suggestions });
+      done++;
+      if (batch.length >= 5) await flush();
+    }
+  } finally {
+    await flush();
+  }
+  log(`trends: ${done}/${tasks.length}`);
+}
+
 // ---- 3. listing pages of the watched apps (prices, launch date) ------------------------------
 
 async function readListings(get, handles, runId) {
@@ -322,6 +362,8 @@ async function main() {
 
   try {
     if (plan.feed_since) await readFeed(plan.feed_since, runId);
+    // Before the category scan: a handful of terms (the server sends fewer while the scan is due).
+    if (plan.trends?.length) await readTrends(get, plan.trends, runId);
     if (plan.scan_categories) await scanCategories(get, plan.roots, runId, plan.tree ?? {}, plan.fresh_leaves ?? []);
     if (plan.keywords?.length) await readKeywords(get, plan.keywords, runId);
     const plan2 = await server('GET', `/admin/market/plan?run_id=${runId}`);
