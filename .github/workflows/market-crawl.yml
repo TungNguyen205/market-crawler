@@ -3,19 +3,13 @@ name: Market crawl
 # Reads apps.shopify.com for a private market scanner from GitHub's IPs. The server decides what to
 # read and when to pause (4/4/8/24/48 h after refused runs), so this job is a dumb, resumable worker:
 # ~30 requests a run (server budget), so a run ends before apps.shopify.com answers 429.
-# Meant to be started by the server (`market:dispatch`, every 4 hours at minute 23, workflow_dispatch):
-# GitHub's own schedule ran 1 of 3 slots on this repo's first day. Until the server's token may dispatch
-# here, the schedule below stays (see the note on it).
+# Started by the server (`market:dispatch`, every 4 hours at minute 23, through workflow_dispatch) since
+# 2026-12-17: GitHub's own schedule ran 1 of 3 slots on this repo's first day. No schedule here, so
+# no keepalive commit either (GitHub only turns off *scheduled* workflows after 60 quiet days).
 # Lives in a public repo because Actions minutes are free here (moved from a private repo 2026-12-16).
 # Secret MARKET_INGEST_TOKEN = the server's ingest token. The server can also start a run itself
 # (workflow_dispatch on this file, ref main).
 on:
-  # Back until the server's MARKET_GITHUB_TOKEN can dispatch this repo (2026-12-17: it answers 403
-  # "Resource not accessible by personal access token"). Once it can, drop both crons and the keepalive
-  # job again — otherwise the server's market:dispatch and this cron start two runs at minute 23.
-  schedule:
-    - cron: '23 */4 * * *'   # 03:23, 07:23, … UTC
-    - cron: '0 6 1 * *'      # keepalive: GitHub turns schedules off after 60 days without a commit
   workflow_dispatch:
     inputs:
       max_requests:
@@ -46,7 +40,7 @@ jobs:
 
   crawl:
     name: Crawl
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && github.event.schedule != '0 6 1 * *')
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -60,17 +54,3 @@ jobs:
           MARKET_INGEST_TOKEN: ${{ secrets.MARKET_INGEST_TOKEN }}
           MARKET_MAX_REQUESTS: ${{ inputs.max_requests }}
         run: node crawl.mjs
-
-  keepalive:
-    name: Keepalive commit
-    if: github.event_name == 'schedule' && github.event.schedule == '0 6 1 * *'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-      - run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit --allow-empty -m "keepalive $(date -u +%F)"
-          git push
